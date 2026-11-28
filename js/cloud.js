@@ -81,7 +81,7 @@ const Cloud=(()=>{
     el('signOutBtn').onclick=()=>{saveSession(null);location.reload()};el('syncBtn').onclick=()=>pull(true);
     if(recoveryToken){setMode('recovery');showLogin();el('newPassword').focus();return false}
     if(linkError){setMode('login');showLogin('This email link is invalid or expired. Request a new link.');return false}
-    if(!await ensureSession()){showLogin();return false}hideLogin();status('Syncing…');pollTimer=setInterval(()=>{if(!document.querySelector('.modal.show'))pull(false)},30000);return true
+    if(!await ensureSession()){showLogin();return false}hideLogin();status('Syncing…');pollTimer=setInterval(()=>{if(!document.querySelector('.modal.show, #csmTransferDialog[open]'))pull(false)},30000);return true
   }
   function stop(){clearInterval(pollTimer);clearTimeout(saveTimer)}
   return{init,load,save,queueSave,pull,isAuthenticated:()=>Boolean(session),showLogin,setStatus:status,stop};
