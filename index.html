@@ -51,7 +51,8 @@
     <input id="recordId" type="hidden">
     <div class="field"><label>Date *</label><input id="recordDate" type="date" required></div>
     <div class="field agent-field"><label>Agent *</label><input id="agentSearch" autocomplete="off" placeholder="Search name, email, or employee ID" required><div id="agentResults" class="agent-results"></div><input id="agentId" type="hidden"></div>
-    <div class="field"><label>CSM *</label><input id="recordCsm" readonly required></div>
+    <div class="field"><label for="recordCsm">CSM Group *</label><input id="recordCsm" readonly required></div>
+    <div class="field"><label for="recordZoneCsm">Zone CSM</label><select id="recordZoneCsm"><option value="">Not assigned</option></select></div>
     <div class="field"><label>Shift *</label><select id="recordShift" required><option value="">Select shift</option><option>AM 0400-1300</option><option>PM 1300-0000</option></select></div>
     <div class="field"><label>Flight</label><input id="recordFlight"></div>
     <div class="field"><label>Gate *</label><input id="recordGate" required></div>
