@@ -19,6 +19,7 @@ function updateProbationVisibility(){
 }
 function fillEmployeeEnhancements(employee){
   $('employeeDoorMissCount').value=employee.doorMissCount||'';
+  renderProfileMissHistory(employee);
   $('employeeNewHire').value=employee.newHire==='Yes'?'Yes':'No';
   $('employeeProbationExpiry').value=employee.probationExpiry||'';
   $('employeeNewHire').onchange=updateProbationVisibility;

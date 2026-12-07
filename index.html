@@ -94,7 +94,7 @@
       <div class="field"><label for="uniformStatus">Status</label><select id="uniformStatus"><option value="">Select status</option><option>Open</option><option>Pending Follow-Up</option><option>Resolved</option></select></div>
       <div class="field full"><label for="uniformNotes">Notes</label><textarea id="uniformNotes" rows="4"></textarea></div>
     </div></fieldset>
-    <fieldset class="full uniform-section"><legend>Door Miss Tracker</legend><div class="field"><label for="employeeDoorMissCount">Recorded door misses</label><select id="employeeDoorMissCount"><option value="">No count recorded</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select><p class="hint">Manually selected, like the ECR counter. Two or more flags a repeat issue. NB threshold: 02:30; 777/787 WB threshold: 03:30. Flight uploads do not change this counter.</p></div></fieldset>
+    <fieldset class="full uniform-section"><legend>Door Miss Tracker</legend><div class="field"><label for="employeeDoorMissCount">Legacy manual count (optional)</label><select id="employeeDoorMissCount"><option value="">No count recorded</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select><p class="hint">The total uses the higher of this legacy count or linked incidents so existing counts are not added twice.</p></div><div id="employeeMissHistory"></div></fieldset>
     <div class="form-actions full"><button type="button" class="btn danger" id="deleteEmployeeBtn">Delete</button><button type="button" class="btn light" data-close="employeeModal">Cancel</button><button class="btn primary">Save employee</button></div>
   </form></div></div>
 
@@ -149,6 +149,7 @@
   <script src="js/employee-enhancements.js"></script>
   <script src="js/csm-transfers.js"></script>
   <script src="js/door-performance.js"></script>
+  <script src="js/miss-history.js"></script>
   <script src="js/surprise-delight.js"></script>
   <script src="js/app.js"></script>
 </body>

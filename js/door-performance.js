@@ -37,16 +37,50 @@ function renderGatePerformance(){
   const repeated=rows.filter(r=>r.misses>=2&&r.gate!=='Unassigned').length;
   $('gatePerformance').innerHTML=`<div class="section-heading"><div><span class="eyebrow">DOOR INTELLIGENCE</span><h2>Gate Performance</h2><p>Misses by arrival gate, ranked by total misses.</p></div></div><div class="grid metrics"><div class="metric"><span>Total misses</span><strong>${rows.reduce((n,r)=>n+r.misses,0)}</strong></div><div class="metric"><span>Gates with 2+ misses</span><strong>${repeated}</strong></div><div class="metric"><span>Measured flights</span><strong>${rows.reduce((n,r)=>n+r.measured,0)}</strong></div><div class="metric"><span>Report days counted</span><strong>${dates.length}</strong></div></div><div class="card"><p class="hint">${dates.length?'Coverage: '+esc(pretty(dates[0]))+' through '+esc(pretty(dates[dates.length-1]))+'. ':''}Totals cover reports available when this feature is first opened and subsequent uploads, not previously deleted reports. Automatic 14-day cleanup keeps these counts. Manually deleting a report also removes its counts. Re-uploading a date replaces that date’s counts instead of adding duplicates. Unknown aircraft/times are excluded from the miss-rate denominator.</p>${rows.length?`<div class="table-wrap"><table class="table"><thead><tr><th>Gate</th><th>Misses to date</th><th>Days with misses</th><th>Total flights</th><th>Measured flights</th><th>Miss rate</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.gate)}</b></td><td><span class="pill ${r.misses>=2?'no':r.misses?'warn':'good'}">${r.misses}</span></td><td>${r.missedDays}</td><td>${r.total}</td><td>${r.measured}</td><td>${r.measured?(r.misses/r.measured*100).toFixed(1)+'%':'N/A'}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Upload a report to start tracking gate performance.</div>'}</div>`;
 }
-function doorMissCount(employee){const n=Number(employee.doorMissCount);return Number.isInteger(n)&&n>=1&&n<=10?n:0}
-function doorMissSummaryMarkup(){
-  const tracked=employees.filter(e=>doorMissCount(e)>0),repeat=tracked.filter(e=>doorMissCount(e)>=2);
-  return `<div class="card"><div class="card-head"><div><h2>Door Miss Tracker</h2><p>Manual profile counts, separate from flight report totals.</p></div><button class="btn light" onclick="switchArea('employees','doorMisses')">Review employees</button></div><div class="pills"><span class="pill">${tracked.length} employees with recorded misses</span><span class="pill ${repeat.length?'no':'good'}">${repeat.length} employees with 2+ misses</span></div></div>`;
+function doorMissCount(employee,linked=missRegister().byAgent.get(missText(employee.id))?.length||0){
+  const manual=Number(employee.doorMissCount);
+  return Math.max(linked,Number.isInteger(manual)&&manual>=1&&manual<=10?manual:0);
 }
+function doorMissSummaryMarkup(){
+  const {byAgent}=missRegister(),counts=employees.map(e=>doorMissCount(e,byAgent.get(missText(e.id))?.length||0));
+  return `<div class="card"><div class="card-head"><div><h2>Door Miss Tracker</h2><p>Historical and assigned Door Intelligence incidents.</p></div><button class="btn light" onclick="switchArea('employees','doorMisses')">Review employees</button></div><div class="pills"><span class="pill">${counts.filter(n=>n>0).length} employees with recorded misses</span><span class="pill">${counts.filter(n=>n>=2).length} employees with 2+ misses</span></div></div>`;
+}
+let missFilter={repeat:'all',concourse:'',action:''};
 function renderDoorMisses(){
-  const repeatsOnly=$('doorRepeatFilter')?.value!=='all';
-  const all=employees.filter(e=>doorMissCount(e)>0),list=all.filter(e=>!repeatsOnly||doorMissCount(e)>=2).sort((a,b)=>doorMissCount(b)-doorMissCount(a)||empName(a).localeCompare(empName(b)));
-  $('doorMisses').innerHTML=`<div class="section-heading"><div><span class="eyebrow">EMPLOYEE MANAGEMENT</span><h2>Door Miss Tracker</h2><p>${all.filter(e=>doorMissCount(e)>=2).length} employees with 2+ manually recorded door misses.</p></div></div><div class="card"><div class="filters"><select id="doorRepeatFilter" aria-label="Filter recorded door misses"><option value="repeat" ${repeatsOnly?'selected':''}>Repeat issues (2+)</option><option value="all" ${!repeatsOnly?'selected':''}>All recorded counts (1–10)</option></select></div><p class="hint">Counts are selected in each employee profile, like the ECR counter. They are not automatically calculated from flight assignments. Blank means no count recorded, not a confirmed zero. A miss means longer than 02:30 NB or 03:30 for 777/787 WB.</p>${list.length?`<div class="table-wrap"><table class="table"><thead><tr><th>Employee</th><th>ID</th><th>CSM</th><th>Recorded misses</th><th></th></tr></thead><tbody>${list.map(e=>`<tr><td>${esc(empName(e))}</td><td>${esc(e.id)}</td><td>${esc(e.csm||'—')}</td><td><span class="pill ${doorMissCount(e)>=2?'no':'info'}">${doorMissCount(e)}</span></td><td><button type="button" class="btn light" onclick="editEmployee('${esc(e.id)}')">View / Edit</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No employees match this filter.</div>'}</div>`;
-  $('doorRepeatFilter').onchange=renderDoorMisses;
+  const {records,byAgent}=missRegister(),{repeat,concourse,action}=missFilter;
+  const concourses=[...new Set(records.map(r=>missConcourse(r.gate)).filter(Boolean))].sort();
+  const actions=[...new Set(records.flatMap(r=>[r.action,r.historicalAction,...(r.actions||[])]).filter(Boolean))].sort();
+  const incidents=records.filter(r=>(!concourse||missConcourse(r.gate)===concourse)&&(!action||r.action===action||r.historicalAction===action||(r.actions||[]).includes(action)));
+  const filteredCounts=new Map();
+  for(const r of incidents)if(r.agentId)filteredCounts.set(r.agentId,(filteredCounts.get(r.agentId)||0)+1);
+  const list=employees.map(e=>({e,count:doorMissCount(e,byAgent.get(missText(e.id))?.length||0),visible:filteredCounts.get(missText(e.id))||0})).filter(x=>x.count>0&&(repeat==='all'||x.count>=Number(repeat))&&(!(concourse||action)||x.visible>0)).sort((a,b)=>b.count-a.count||empName(a.e).localeCompare(empName(b.e)));
+  const rosterIds=new Set(employees.map(e=>missText(e.id)));
+  const unmatched=historicalMisses().filter(r=>!rosterIds.has(r.agentId));
+  const groups=new Map();
+  for(const r of unmatched){const key=missName(r.agent);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(r)}
+  const opt=(list,value)=>list.map(s=>`<option value="${esc(s)}" ${s===value?'selected':''}>${esc(s)}</option>`).join('');
+  $('doorMisses').innerHTML=`<div class="section-heading"><div><span class="eyebrow">EMPLOYEE MANAGEMENT</span><h2>Door Miss Tracker</h2></div></div>
+  <div class="card"><h3>Import historical records</h3><div class="filters"><label for="missWorkbook">Excel workbook</label><input id="missWorkbook" type="file" accept=".xlsx,.xls"><button class="btn primary" id="missImportCommit" disabled>Save import</button></div><p id="missImportStatus" role="status">${historicalMisses().length} historical incidents saved.</p>
+  ${unmatched.length?`<details><summary>${unmatched.length} historical incidents need an employee match</summary><p class="hint">Verify the source name, dates and gates before linking these records to a roster profile.</p><div class="filters"><label for="missUnmatched">Workbook agent</label><select id="missUnmatched"><option value="">Choose a workbook agent</option>${[...groups].sort(([a],[b])=>a.localeCompare(b)).map(([k,rows])=>`<option value="${esc(k)}">${esc(rows[0].agent)} (${rows.length})</option>`).join('')}</select><label for="missEmployee">Roster profile</label><select id="missEmployee"><option value="">Choose an employee</option>${employees.slice().sort((a,b)=>empName(a).localeCompare(empName(b))).map(e=>`<option value="${esc(e.id)}">${esc(empName(e))} (${esc(e.id)})</option>`).join('')}</select><button class="btn light" id="missLinkAgent">Link records</button></div><div id="missUnmatchedPreview"></div></details>`:''}</div>
+  <div class="card"><div class="filters"><label for="doorRepeatFilter">Employee counts</label><select id="doorRepeatFilter"><option value="all">All recorded counts</option><option value="2" ${repeat==='2'?'selected':''}>2+ misses</option><option value="3" ${repeat==='3'?'selected':''}>3+ misses</option></select><label for="missConcourseFilter">Concourse</label><select id="missConcourseFilter"><option value="">All concourses</option>${opt(concourses,concourse)}</select><label for="missActionFilter">Corrective action</label><select id="missActionFilter"><option value="">All actions</option>${opt(actions,action)}</select></div>
+  <p class="hint">Totals use linked incidents or the legacy manual count, whichever is higher. Unmatched historical incidents are visible but don’t count toward a profile until linked.</p>
+  ${list.length?`<div class="table-wrap"><table class="table"><thead><tr><th>Employee</th><th>CSM</th><th>Total misses</th><th>Matching incidents</th><th></th></tr></thead><tbody>${list.map(({e,count,visible})=>`<tr><td>${esc(empName(e))}</td><td>${esc(e.csm||'—')}</td><td>${count}</td><td>${visible}</td><td><button class="btn light" data-miss-employee="${esc(e.id)}">View profile</button></td></tr>`).join('')}</tbody></table></div>`:'<p>No employees match the filters.</p>'}</div>
+  <div class="card"><h3>Incident records</h3>${missRowsMarkup(incidents.filter(r=>repeat==='all'||list.some(x=>missText(x.e.id)===r.agentId)).sort((a,b)=>b.date.localeCompare(a.date)))}</div>`;
+  $('missWorkbook').onchange=e=>previewMissWorkbook(e.target.files[0]);
+  $('missImportCommit').onclick=importMissWorkbook;
+  for(const [id,key] of [['doorRepeatFilter','repeat'],['missConcourseFilter','concourse'],['missActionFilter','action']])$(id).onchange=e=>{missFilter[key]=e.target.value;renderDoorMisses()};
+  $('doorMisses').onclick=e=>{const button=e.target.closest('[data-miss-employee]');if(button)editEmployee(button.dataset.missEmployee)};
+  if(unmatched.length){
+    $('missUnmatched').onchange=e=>{$('missUnmatchedPreview').innerHTML=missRowsMarkup(groups.get(e.target.value)||[])};
+    $('missLinkAgent').onclick=()=>{
+      if(!Cloud.isAuthenticated()){toast('Sign in before linking employee history.');return}
+      const rows=groups.get($('missUnmatched').value),id=$('missEmployee').value,e=employees.find(e=>missText(e.id)===id);
+      if(!rows?.length||!e){toast('Choose a workbook agent and a roster profile.');return}
+      if(!confirm(`Link ${rows.length} historical incidents for ${rows[0].agent} to ${empName(e)}?`))return;
+      for(const r of rows)r.agentId=id;
+      saveState();renderAll();toast('Employee match saved.');
+    };
+  }
 }
 function importArrival(row){
   const fields=[['Actual arrival',['Actual Arrival Time','Actual Arrival','Actual Arr. Time','Actual Arr.','ATA','Arr. Actual']],['ETA / Actual',['ETA/Actual','ETA/Actual Time','ETA / Actual','ETA/Actual Arrival']],['Arrival',['Arrival Time','Arr. Time','Arr Time','Arrival']],['Estimated arrival',['Estimated Arrival Time','Estimated Arrival','ETA']],['Scheduled arrival',['Sch Arr. Time','Sch Arr Time','Sch. Arr.','Sch Arr.','Scheduled Arrival Time','Scheduled Arrival','STA']]];
