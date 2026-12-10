@@ -2,7 +2,7 @@ const Cloud=(()=>{
   const URL='https://wzwvwjxrhaqnpzyltbuo.supabase.co';
   const KEY='sb_publishable_D9ucdRmT698CFm7Ev4UZmg_tpUMX61p';
   const SESSION_KEY='ord_door_ops_supabase_session_v1';
-  let session=null,lastUpdated='',saveTimer=null,getData=null,applyData=null,pollTimer=null;
+  let session=null,saveTimer=null,getData=null,applyData=null,pollTimer=null,loaded=false,writing=false,dirty=false,editVersion=0;
   const el=id=>document.getElementById(id);
   function status(text,type=''){const node=el('syncStatus');if(!node)return;node.textContent=text;node.className=`sync-status ${type}`}
   function sessionFromStorage(){try{return JSON.parse(localStorage.getItem(SESSION_KEY)||'null')}catch{return null}}
@@ -20,10 +20,108 @@ const Cloud=(()=>{
   async function signUp(email,password){const redirect=encodeURIComponent(`${location.origin}${location.pathname}`);return request(`/auth/v1/signup?redirect_to=${redirect}`,{method:'POST',authenticated:false,body:{email,password}})}
   function showLogin(message=''){el('authGate')?.classList.add('show');if(el('loginError'))el('loginError').textContent=message;status('Sign in required','error')}
   function hideLogin(){el('authGate')?.classList.remove('show');if(el('loginError'))el('loginError').textContent=''}
-  async function load(){if(!session)return null;status('Syncing…');const rows=await request('/rest/v1/app_state?id=eq.shared&select=data,updated_at');if(!rows?.length){status('Ready');return null}lastUpdated=rows[0].updated_at||'';status('Saved','saved');return rows[0].data}
-  async function save(payload){if(!session)return;status('Saving…');const updatedAt=new Date().toISOString();const rows=await request('/rest/v1/app_state?on_conflict=id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:[{id:'shared',data:payload,updated_at:updatedAt}]});lastUpdated=rows?.[0]?.updated_at||updatedAt;status('Saved','saved')}
-  function queueSave(getter=getData){if(!session||!getter)return;clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{try{await save(getter())}catch(error){console.error(error);status('Sync failed','error');if(error.status===401)showLogin('Your session expired. Please sign in again.')}},700)}
-  async function pull(force=false){if(!session)return;try{status('Syncing…');const rows=await request('/rest/v1/app_state?id=eq.shared&select=data,updated_at');if(!rows?.length){await save(getData());return}const remoteTime=rows[0].updated_at||'';if(force||!lastUpdated||remoteTime>lastUpdated){lastUpdated=remoteTime;applyData(rows[0].data)}status('Saved','saved')}catch(error){console.error(error);status('Sync failed','error')}}
+  const API_VERSION=2;
+  const reservedFields=new Set(['days','gateHistory','archivedDoorMisses','reportKeepDecisions','reportTrash','reportExpiryEnabled']);
+  let baseline=null,pullRequest=0;
+  const equal=(a,b)=>{
+    if(a===b)return true;
+    if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;
+    const keys=Object.keys(a),other=Object.keys(b);
+    return keys.length===other.length&&keys.every(k=>Object.hasOwn(b,k)&&equal(a[k],b[k]));
+  };
+  const rpc=(name,body={})=>request('/rest/v1/rpc/'+name,{method:'POST',body:{p_version:API_VERSION,...body}});
+  function validateSnapshot(data){
+    if(!data?.state?.days||!data?.revisions)throw Error('Report safety migration is not active.');
+    return data;
+  }
+  async function load(){
+    if(!session)return null;
+    status('Syncing…');
+    baseline=validateSnapshot(await rpc('door_read_v2'));loaded=true;
+    status('Saved','saved');return baseline;
+  }
+  function changes(payload){
+    const from=baseline.state,to=payload.state;
+    const reports=Object.entries(to.days).filter(([date,report])=>!equal(report,from.days[date])).map(([date,report])=>({
+      date,op:'upsert',revision:baseline.revisions[date]||0,report:{...report,keep:report.keep===true},gates:to.gateHistory?.[date]||{}
+    }));
+    const meta=Object.entries(to).filter(([key,value])=>!reservedFields.has(key)&&!equal(value,from[key])).map(([key,after])=>({key,before:from[key]??null,after}));
+    return {p_reports:reports,p_meta:meta,p_employee:equal(payload.employees,baseline.employees)?null:{before:baseline.employees??null,after:payload.employees}};
+  }
+  async function save(payload,reportCommand=null){
+    if(!session||!loaded||writing)throw Error('Report sync is not ready yet.');
+    const version=++editVersion,snapshot=JSON.parse(JSON.stringify(payload)),delta=changes(snapshot);
+    if(reportCommand){
+      if(delta.p_reports.length||delta.p_meta.length||delta.p_employee)throw Error('Save or export pending changes first.');
+      delta.p_reports.push({...reportCommand,revision:baseline.revisions[reportCommand.date]||0});
+    }
+    writing=true;status('Saving…');
+    try{
+      const data=delta.p_reports.length||delta.p_meta.length||delta.p_employee
+        ?validateSnapshot(await rpc('door_write_v2',delta))
+        :validateSnapshot(await rpc('door_read_v2'));
+      dirty=version!==editVersion;
+      if(dirty){
+        // Keep only revisions this request actually changed. Untouched dates in
+        // the local view still need their own conflict check on the next save.
+        const revisions={...baseline.revisions};
+        for(const r of delta.p_reports)revisions[r.date]=data.revisions[r.date];
+        baseline={...snapshot,revisions};
+        if(reportCommand){
+          // This write changed the server's view, not the queued local snapshot.
+          // Rebase that one date so the next unrelated save cannot replay it.
+          const local=getData().state.days,date=reportCommand.date;
+          if(equal(local[date],snapshot.state.days[date])){
+            if(data.state.days[date])local[date]=data.state.days[date];
+            else delete local[date];
+          }
+          if(data.state.days[date])baseline.state.days[date]=data.state.days[date];
+          else delete baseline.state.days[date];
+        }
+      }else{
+        baseline=data;applyData(data);
+      }
+      status(dirty?'Saving…':'Saved',dirty?'':'saved');
+      return data;
+    }catch(error){if(!reportCommand)dirty=true;throw error}
+    finally{
+      writing=false;
+      if(version!==editVersion){clearTimeout(saveTimer);saveTimer=setTimeout(flushSave,0)}
+    }
+  }
+  function saveProblem(error){
+    console.error(error);
+    status(error.status===409?'Conflict — export unsaved work before reloading':'Sync failed — changes not confirmed','error');
+    if(error.status===401)showLogin('Your session expired. Please sign in again.');
+  }
+  let saveGetter=null;
+  async function flushSave(){
+    if(writing||!dirty||!saveGetter)return;
+    try{await save(saveGetter())}catch(error){saveProblem(error)}
+  }
+  function queueSave(getter=getData){
+    if(!session||!getter||!loaded)return;
+    saveGetter=getter;dirty=true;editVersion++;
+    clearTimeout(saveTimer);saveTimer=setTimeout(flushSave,250);
+  }
+  async function reportAction(date,op,{expectedDay,...fields}={}){
+    if(writing)throw Error('Wait for the current save to finish.');
+    if(dirty)await flushSave();
+    if(dirty||writing)throw Error('Unsaved changes need attention before this action.');
+    if(expectedDay!==undefined&&!equal(getData().state.days[date]||null,JSON.parse(expectedDay)))throw Error('The report changed after preview. Preview it again before importing.');
+    try{return await save(getData(),{date,op,...fields})}catch(error){saveProblem(error);throw error}
+  }
+  async function pull(force=false){
+    if(!session||writing||!loaded)return;
+    if(dirty){if(force)await flushSave();return}
+    const version=editVersion,reading=++pullRequest;
+    try{
+      const data=validateSnapshot(await rpc('door_read_v2'));
+      if(version!==editVersion||reading!==pullRequest||dirty||writing)return;
+      if(!equal(data,baseline)){baseline=data;applyData(data)}
+      status('Saved','saved');
+    }catch(error){saveProblem(error)}
+  }
   async function init(options){
     getData=options.getData;applyData=options.applyData;
     const setMode=mode=>{
@@ -84,5 +182,5 @@ const Cloud=(()=>{
     if(!await ensureSession()){showLogin();return false}hideLogin();status('Syncing…');pollTimer=setInterval(()=>{if(!document.querySelector('.modal.show, #csmTransferDialog[open]'))pull(false)},30000);return true
   }
   function stop(){clearInterval(pollTimer);clearTimeout(saveTimer)}
-  return{init,load,save,queueSave,pull,isAuthenticated:()=>Boolean(session),showLogin,setStatus:status,stop};
+  return{init,load,save,queueSave,pull,reportAction,isReady:()=>loaded,isAuthenticated:()=>Boolean(session),showLogin,setStatus:status,stop};
 })();

@@ -45,7 +45,7 @@
     <section id="sdUpload" class="view"></section>
   </main>
 
-  <div class="modal" id="uploadModal" aria-hidden="true"><div class="modal-card small"><div class="modal-head"><div><span class="eyebrow">IMPORT REPORT</span><h2>Choose report date</h2></div><button class="icon-btn" data-close="uploadModal">×</button></div><form id="uploadForm" class="modal-body"><div class="field"><label for="reportDate">Flight date</label><input id="reportDate" type="date" required></div><p class="hint">The report is stored under this calendar day and automatically removed after 14 days unless you mark it Keep.</p><div class="form-actions"><button type="button" class="btn light" data-close="uploadModal">Cancel</button><button class="btn primary">Import report</button></div></form></div></div>
+  <div class="modal" id="uploadModal" aria-hidden="true"><div class="modal-card small"><div class="modal-head"><div><span class="eyebrow">IMPORT REPORT</span><h2>Choose report date</h2></div><button class="icon-btn" data-close="uploadModal">×</button></div><form id="uploadForm" class="modal-body"><div class="field"><label for="reportDate">Flight date</label><input id="reportDate" type="date" required></div><p class="hint">Review how the report will change this calendar day before saving.</p><p id="reportImportPreview" role="status"></p><div class="form-actions"><button type="button" class="btn light" data-close="uploadModal">Cancel</button><button class="btn primary" id="reportImportSubmit">Preview import</button></div></form></div></div>
 
   <div class="modal" id="recordModal" aria-hidden="true"><div class="modal-card"><div class="modal-head"><div><span class="eyebrow">FLIGHT RECORD</span><h2 id="recordTitle">Edit flight</h2></div><button class="icon-btn" data-close="recordModal">×</button></div><form id="recordForm" class="modal-body form-grid">
     <input id="recordId" type="hidden">
@@ -142,15 +142,15 @@
       </form>
     </div>
   </div>
-  <footer>Authenticated changes are synchronized across devices. Flight days are removed after 14 days unless marked Keep.</footer>
+  <footer>Kept reports do not expire. When enabled, automatic expiry moves unkept reports to recoverable Trash after 30 days.</footer>
   <script src="vendor/papaparse.min.js"></script>
   <script src="vendor/xlsx.full.min.js"></script>
-  <script src="js/cloud.js"></script>
+  <script src="js/cloud.js?v=report-safety-2"></script>
   <script src="js/employee-enhancements.js"></script>
   <script src="js/csm-transfers.js"></script>
   <script src="js/door-performance.js"></script>
   <script src="js/miss-history.js"></script>
   <script src="js/surprise-delight.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/app.js?v=report-safety-2"></script>
 </body>
 </html>
