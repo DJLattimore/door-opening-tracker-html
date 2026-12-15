@@ -48,7 +48,7 @@ const Cloud=(()=>{
     const meta=Object.entries(to).filter(([key,value])=>!reservedFields.has(key)&&!equal(value,from[key])).map(([key,after])=>({key,before:from[key]??null,after}));
     return {p_reports:reports,p_meta:meta,p_employee:equal(payload.employees,baseline.employees)?null:{before:baseline.employees??null,after:payload.employees}};
   }
-  async function save(payload,reportCommand=null){
+  async function save(payload,reportCommand=null,staged=false){
     if(!session||!loaded||writing)throw Error('Report sync is not ready yet.');
     const version=++editVersion,snapshot=JSON.parse(JSON.stringify(payload)),delta=changes(snapshot);
     if(reportCommand){
@@ -83,7 +83,7 @@ const Cloud=(()=>{
       }
       status(dirty?'Saving…':'Saved',dirty?'':'saved');
       return data;
-    }catch(error){if(!reportCommand)dirty=true;throw error}
+    }catch(error){if(!reportCommand&&!staged)dirty=true;throw error}
     finally{
       writing=false;
       if(version!==editVersion){clearTimeout(saveTimer);saveTimer=setTimeout(flushSave,0)}
@@ -110,6 +110,13 @@ const Cloud=(()=>{
     if(dirty||writing)throw Error('Unsaved changes need attention before this action.');
     if(expectedDay!==undefined&&!equal(getData().state.days[date]||null,JSON.parse(expectedDay)))throw Error('The report changed after preview. Preview it again before importing.');
     try{return await save(getData(),{date,op,...fields})}catch(error){saveProblem(error);throw error}
+  }
+  async function saveImport(build){
+    if(!session||!loaded||writing)throw Error('Wait for the shared tracker to finish syncing.');
+    if(dirty)await flushSave();
+    if(dirty||writing)throw Error('Resolve unsaved changes before importing.');
+    const payload=build(JSON.parse(JSON.stringify(getData())));
+    try{return await save(payload,null,true)}catch(error){saveProblem(error);throw error}
   }
   async function pull(force=false){
     if(!session||writing||!loaded)return;
@@ -182,5 +189,5 @@ const Cloud=(()=>{
     if(!await ensureSession()){showLogin();return false}hideLogin();status('Syncing…');pollTimer=setInterval(()=>{if(!document.querySelector('.modal.show, #csmTransferDialog[open]'))pull(false)},30000);return true
   }
   function stop(){clearInterval(pollTimer);clearTimeout(saveTimer)}
-  return{init,load,save,queueSave,pull,reportAction,isReady:()=>loaded,isAuthenticated:()=>Boolean(session),showLogin,setStatus:status,stop};
+  return{init,load,save,queueSave,pull,reportAction,saveImport,isReady:()=>loaded,isAuthenticated:()=>Boolean(session),showLogin,setStatus:status,stop};
 })();

@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/workspace.css">
   <link rel="stylesheet" href="css/cloud.css">
-  <link rel="stylesheet" href="css/integrated.css">
+  <link rel="stylesheet" href="css/integrated.css?v=dec13">
   <link rel="stylesheet" href="css/surprise-delight.css">
 </head>
 <body>
@@ -37,6 +37,15 @@
     <section id="gatePerformance" class="view"></section>
     <section id="doorMisses" class="view"></section>
     <section id="employeeSummary" class="view"></section>
+    <section id="newHires" class="view">
+      <div class="section-heading"><div><span class="eyebrow">EMPLOYEE MANAGEMENT</span><h2>New Hires</h2><p>Import the On Probation Report to update the New Hire and Probation Expiry fields.</p></div></div>
+      <div class="card">
+        <div class="filters"><label for="hireWorkbook">Excel workbook</label><input id="hireWorkbook" type="file" accept=".xlsx,.xls"><button type="button" class="btn primary" id="hireImportCommit" disabled>Save to shared roster</button></div>
+        <p class="hint">Matches by employee number. New employees go in OPEN; existing CSM groups and profile details are kept. Employees not listed are unchanged.</p>
+        <p id="hireImportStatus" role="status"></p><div id="hireImportPreview"></div>
+      </div>
+      <div class="card"><h3>New-hire profiles</h3><div id="hireRoster"></div></div>
+    </section>
     <section id="employees" class="view"></section>
     <section id="groups" class="view"></section>
     <section id="sdOverview" class="view"></section>
@@ -145,12 +154,13 @@
   <footer>Kept reports do not expire. When enabled, automatic expiry moves unkept reports to recoverable Trash after 30 days.</footer>
   <script src="vendor/papaparse.min.js"></script>
   <script src="vendor/xlsx.full.min.js"></script>
-  <script src="js/cloud.js?v=report-safety-2"></script>
+  <script src="js/cloud.js?v=dec13"></script>
   <script src="js/employee-enhancements.js"></script>
   <script src="js/csm-transfers.js"></script>
-  <script src="js/door-performance.js"></script>
-  <script src="js/miss-history.js"></script>
+  <script src="js/door-performance.js?v=dec13"></script>
+  <script src="js/miss-history.js?v=dec13"></script>
+  <script src="js/new-hires.js?v=dec13"></script>
   <script src="js/surprise-delight.js"></script>
-  <script src="js/app.js?v=report-safety-2"></script>
+  <script src="js/app.js?v=dec13"></script>
 </body>
 </html>

@@ -72,13 +72,24 @@ function renderDoorMisses(){
   $('doorMisses').onclick=e=>{const button=e.target.closest('[data-miss-employee]');if(button)editEmployee(button.dataset.missEmployee)};
   if(unmatched.length){
     $('missUnmatched').onchange=e=>{$('missUnmatchedPreview').innerHTML=missRowsMarkup(groups.get(e.target.value)||[])};
-    $('missLinkAgent').onclick=()=>{
+    $('missLinkAgent').onclick=async ()=>{
       if(!Cloud.isAuthenticated()){toast('Sign in before linking employee history.');return}
       const rows=groups.get($('missUnmatched').value),id=$('missEmployee').value,e=employees.find(e=>missText(e.id)===id);
       if(!rows?.length||!e){toast('Choose a workbook agent and a roster profile.');return}
       if(!confirm(`Link ${rows.length} historical incidents for ${rows[0].agent} to ${empName(e)}?`))return;
-      for(const r of rows)r.agentId=id;
-      saveState();renderAll();toast('Employee match saved.');
+      const main=document.querySelector('main');main.inert=true;
+      try{
+        const expected=new Map(rows.map(r=>[r.id,r.agentId]));
+        await Cloud.saveImport(payload=>{
+          if(!payload.employees.some(person=>missText(person.id)===id))throw Error('That roster profile is no longer available.');
+          const latest=(payload.state.historicalDoorMisses||[]).filter(r=>expected.has(r.id));
+          if(latest.length!==expected.size||latest.some(r=>r.agentId!==expected.get(r.id)))throw Error('Those incidents changed. Review the latest records before linking.');
+          for(const r of latest)r.agentId=id;
+          return payload;
+        });
+        toast('Employee match saved to the shared tracker.');
+      }catch(error){toast('Employee match not confirmed: '+error.message)}
+      finally{main.inert=false}
     };
   }
 }

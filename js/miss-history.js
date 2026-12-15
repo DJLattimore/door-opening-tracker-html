@@ -9,9 +9,9 @@ const missAction=v=>{
   const k=missName(v);
   return {'pending follow up':'Pending / Follow Up','retraining requested':'Retraining Requested','verbal coaching':'Verbal Coaching'}[k]||missText(v);
 };
-function missRosterIndex(){
+function missRosterIndex(roster=employees){
   const index=new Map();
-  for(const e of employees){
+  for(const e of roster){
     const id=missText(e.id);if(!id)continue;
     for(const n of [e.name,empName(e),e.firstName+' '+e.lastName,e.lastName+' '+e.firstName]){
       const k=missName(n);if(!k)continue;if(!index.has(k))index.set(k,new Set());index.get(k).add(id);
@@ -77,10 +77,10 @@ function parseMissHistory(bytes){
   if(!found||!rows.size)throw Error('No historical records found. Use the exported workbook with Date, Agent, Gate, Flt Number, and Corrective Action headers.');
   return {rows:[...rows.values()],invalid};
 }
-function mergeMissHistory(rows){
-  const existing=new Map(historicalMisses().map(r=>[r.id,r]));
+function mergeMissHistory(rows,target=state){
+  const existing=new Map((target.historicalDoorMisses||[]).map(r=>[r.id,r]));
   for(const r of rows){const old=existing.get(r.id);existing.set(r.id,{...r,agentId:old?.agentId||r.agentId,actions:missUnique(...(r.actions||[]),...(old?.actions||[]),old?.action),followUps:missUnique(...(r.followUps||[]),...(old?.followUps||[]),old?.followUp)})}
-  state.historicalDoorMisses=[...existing.values()];
+  target.historicalDoorMisses=[...existing.values()];
 }
 function remapDoorMissAgent(oldId,newId){
   if(!oldId||oldId===newId)return;
@@ -98,7 +98,7 @@ function warnDoorMissAgent(employee){
   const count=doorMissCount(employee);
   if(count>=MISS_ALERT_AT)alert(`${empName(employee)} has ${count} recorded door misses. Review the Door Miss Tracker for incident details.`);
 }
-let pendingMissImport=null,missImportRequest=0;
+let pendingMissImport=null,missImportRequest=0,missImportBusy=false;
 async function previewMissWorkbook(file){
   const request=++missImportRequest;
   pendingMissImport=null;
@@ -106,6 +106,7 @@ async function previewMissWorkbook(file){
   if(!file)return;
   status.textContent='Reading workbook…';
   try{
+    if(!Cloud.isAuthenticated()||!Cloud.isReady())throw Error('Sign in and wait for the roster to sync.');
     if(!/\.(xlsx|xls)$/i.test(file.name))throw Error('Choose an Excel workbook (.xlsx or .xls).');
     const result=await parseMissHistory(await file.arrayBuffer());
     if(request!==missImportRequest||status!==$('missImportStatus'))return;
@@ -115,8 +116,24 @@ async function previewMissWorkbook(file){
     commit.disabled=false;
   }catch(e){if(request===missImportRequest)status.textContent=e.message}
 }
-function importMissWorkbook(){
-  if(!pendingMissImport)return;
-  if(!Cloud.isAuthenticated()){toast('Sign in before importing employee history.');return}
-  mergeMissHistory(pendingMissImport);pendingMissImport=null;saveState();renderAll();toast('Historical door misses saved. Review unmatched agents below.');
+async function importMissWorkbook(){
+  if(!pendingMissImport||missImportBusy)return;
+  const rows=pendingMissImport,main=document.querySelector('main');
+  missImportBusy=true;main.inert=true;$('missImportCommit').disabled=true;
+  try{
+    await Cloud.saveImport(payload=>{
+      const index=missRosterIndex(payload.employees);
+      if(rows.some(row=>{
+        const ids=index.get(missName(row.agent));
+        return row.agentId!==(ids?.size===1?[...ids][0]:'');
+      }))throw Error('The roster changed. Choose the workbook again to refresh employee matches.');
+      mergeMissHistory(rows,payload.state);return payload;
+    });
+    pendingMissImport=null;
+    $('missImportStatus').textContent=`${historicalMisses().length} historical incidents saved to the shared tracker. Review unmatched agents below.`;
+    toast('Historical door misses confirmed by the server.');
+  }catch(error){
+    $('missImportStatus').textContent='Import not confirmed: '+error.message;
+    $('missImportCommit').disabled=false;
+  }finally{main.inert=false;missImportBusy=false}
 }
