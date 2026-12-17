@@ -15,4 +15,4 @@ Keep both workbooks off GitHub. Neither is part of this release. The site stores
 - Pending / Follow Up, Retraining Requested, and Verbal Coaching can be filtered under **Door Misses**. Linked incidents and follow-up details also appear in the employee's profile.
 - Assign a late opening to a roster employee in **Door Intelligence** to include it in the employee's count. The latest count appears in the profile after the assignment is saved. A manager sees an alert when selecting an agent who already has **3 or more** recorded misses. The legacy manual count remains a floor, not an additional set of incidents.
 - Use **Concourse** on either **Door Misses** or **Door Intelligence → Flights → Late Door Openings**.
-- The takeoff video loops on **Welcome**. It starts muted where autoplay is allowed and waits for manual playback if reduced motion is enabled. The original team welcome video remains below it.
+- The takeoff video is the only video on **Welcome**. It loops, starts muted where autoplay is allowed, and waits for manual playback if reduced motion is enabled.

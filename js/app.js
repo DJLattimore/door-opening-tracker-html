@@ -1,7 +1,6 @@
 const STATE_KEY='ord_door_ops_v3',OLD_KEY='ord_door_ops_v2',EMP_KEY='ord_customer_care_fall_2026_v3',DAY=864e5;
 let state={days:{}},employees=[],pendingFile=null,calendarDate=new Date(),selectedDate=iso(new Date()),flightTab='all',activeArea='main',employeeSearchMode='all',probationarySeed=[];
 const PROBATIONARY_SEED_MIGRATION='probationary-new-hires-2026-11-v1';
-const WELCOME_VIDEO_URL='https://share.synthesia.io/4ec01578-3fcf-58d3-92b1-495e82cebe95';
 const $=id=>document.getElementById(id),norm=v=>String(v??'').trim().toLowerCase(),uid=()=>crypto.randomUUID?.()||`${Date.now()}-${Math.random()}`;
 const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#039;');
 const CSM_FULL_NAMES={Bernice:'Bernice Ciezobka',Michelle:'Michelle Keefe',Luis:'Luis Salgado',Prince:'Prince Oswal',Kevin:'Kevin Paulson',Kym:'Kym Robinson',Sara:'Sara Veljanovski',Connie:'Connie Saner',Duygu:'Duygu Onur-Ortac',David:'Dave Lewin',Dave:'Dave Lewin',Kole:'Kole Kasper',Josh:'Josh Juhl',Kruti:'Kruti Soni',Daisha:'Daisha Mollinedo',Duane:'Duane Lattimore',Helen:'Helen Smithson',Yadi:'Yadi Lopez',Morgan:'Morgan Hussey',Patryk:'Patryk Sienko',Alyse:'Alyse Clayton',Erika:'Erika Ocampo',Andres:'Andres Fagundez',Chris:'Chris Rockamore'};
@@ -157,7 +156,7 @@ function syncWelcomePlayback(){
 }
 function renderWelcome(){
   if(!$('ordTakeoff')){
-    $('welcome').innerHTML=`<section class="welcome-panel"><div class="welcome-copy"><span class="eyebrow">ORD CSM CUSTOMER CARE</span><h2>Welcome to the team</h2><p>We’re glad you’re here.</p></div><video id="ordTakeoff" class="welcome-video welcome-takeoff" src="assets/ord-takeoff-loop.mp4" aria-label="Looping Overture takeoff video" controls loop muted playsinline preload="none"></video><h3 class="welcome-training-title">Team welcome video</h3><div class="welcome-video"><iframe loading="lazy" src="${WELCOME_VIDEO_URL}" title="ORD CSM Customer Care welcome video" allow="fullscreen; autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><a class="btn light welcome-link" href="${WELCOME_VIDEO_URL}" target="_blank" rel="noopener noreferrer">Open video in Synthesia</a></section>`;
+    $('welcome').innerHTML=`<section class="welcome-panel"><div class="welcome-copy"><span class="eyebrow">ORD CSM CUSTOMER CARE</span><h2>Welcome to the team</h2><p>We’re glad you’re here.</p></div><video id="ordTakeoff" class="welcome-video welcome-takeoff" src="assets/ord-takeoff-loop.mp4" aria-label="Looping Overture takeoff video" controls loop muted playsinline preload="none"></video></section>`;
   }
   syncWelcomePlayback();
 }
