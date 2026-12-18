@@ -59,7 +59,7 @@
   <div class="modal" id="recordModal" aria-hidden="true"><div class="modal-card"><div class="modal-head"><div><span class="eyebrow">FLIGHT RECORD</span><h2 id="recordTitle">Edit flight</h2></div><button class="icon-btn" data-close="recordModal">×</button></div><form id="recordForm" class="modal-body form-grid">
     <input id="recordId" type="hidden">
     <div class="field"><label>Date *</label><input id="recordDate" type="date" required></div>
-    <div class="field agent-field"><label>Agent *</label><input id="agentSearch" autocomplete="off" placeholder="Search name, email, or employee ID" required><div id="agentResults" class="agent-results"></div><input id="agentId" type="hidden"></div>
+    <div class="field agent-field"><label for="agentSearch">Agent *</label><input id="agentSearch" autocomplete="off" placeholder="Search employees or enter Training, Manning, or Ramp" required><div id="agentResults" class="agent-results"></div><input id="agentId" type="hidden"></div>
     <div class="field"><label for="recordCsm">CSM Group *</label><input id="recordCsm" readonly required></div>
     <div class="field"><label for="recordZoneCsm">Zone CSM</label><select id="recordZoneCsm"><option value="">Not assigned</option></select></div>
     <div class="field"><label>Shift *</label><select id="recordShift" required><option value="">Select shift</option><option>AM 0400-1300</option><option>PM 1300-0000</option></select></div>
@@ -161,6 +161,6 @@
   <script src="js/miss-history.js?v=dec13"></script>
   <script src="js/new-hires.js?v=dec13"></script>
   <script src="js/surprise-delight.js"></script>
-  <script src="js/app.js?v=dec17-welcome"></script>
+  <script src="js/app.js?v=agent-categories-1"></script>
 </body>
 </html>
