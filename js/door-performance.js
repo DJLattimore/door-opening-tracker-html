@@ -19,24 +19,6 @@ function syncGateHistory(){
   }
   return changed;
 }
-function gatePerformanceRows(){
-  const totals=new Map(),today=iso(new Date());
-  for(const [date,gates] of Object.entries(state.gateHistory||{})){
-    if(date>today)continue;
-    for(const [gate,counts] of Object.entries(gates)){
-      if(!totals.has(gate))totals.set(gate,{gate,total:0,measured:0,misses:0,missedDays:0});
-      const row=totals.get(gate);
-      row.total+=counts.total;row.measured+=counts.measured;row.misses+=counts.misses;
-      if(counts.misses>0)row.missedDays++;
-    }
-  }
-  return [...totals.values()].sort((a,b)=>b.misses-a.misses||b.missedDays-a.missedDays||a.gate.localeCompare(b.gate,undefined,{numeric:true}));
-}
-function renderGatePerformance(){
-  const rows=gatePerformanceRows(),dates=Object.keys(state.gateHistory||{}).filter(d=>d<=iso(new Date())).sort();
-  const repeated=rows.filter(r=>r.misses>=2&&r.gate!=='Unassigned').length;
-  $('gatePerformance').innerHTML=`<div class="section-heading"><div><span class="eyebrow">DOOR INTELLIGENCE</span><h2>Gate Performance</h2><p>Misses by arrival gate, ranked by total misses.</p></div></div><div class="grid metrics"><div class="metric"><span>Total misses</span><strong>${rows.reduce((n,r)=>n+r.misses,0)}</strong></div><div class="metric"><span>Gates with 2+ misses</span><strong>${repeated}</strong></div><div class="metric"><span>Measured flights</span><strong>${rows.reduce((n,r)=>n+r.measured,0)}</strong></div><div class="metric"><span>Report days counted</span><strong>${dates.length}</strong></div></div><div class="card"><p class="hint">${dates.length?'Coverage: '+esc(pretty(dates[0]))+' through '+esc(pretty(dates[dates.length-1]))+'. ':''}Totals cover reports available when this feature is first opened and subsequent uploads, not previously deleted reports. Automatic 30-day cleanup keeps these counts. Manually deleting a report also removes its counts. Re-uploading a date replaces that date’s counts instead of adding duplicates. Unknown aircraft/times are excluded from the miss-rate denominator.</p>${rows.length?`<div class="table-wrap"><table class="table"><thead><tr><th>Gate</th><th>Misses to date</th><th>Days with misses</th><th>Total flights</th><th>Measured flights</th><th>Miss rate</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.gate)}</b></td><td><span class="pill ${r.misses>=2?'no':r.misses?'warn':'good'}">${r.misses}</span></td><td>${r.missedDays}</td><td>${r.total}</td><td>${r.measured}</td><td>${r.measured?(r.misses/r.measured*100).toFixed(1)+'%':'N/A'}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Upload a report to start tracking gate performance.</div>'}</div>`;
-}
 function doorMissCount(employee,linked=missRegister().byAgent.get(missText(employee.id))?.length||0){
   const manual=Number(employee.doorMissCount);
   return Math.max(linked,Number.isInteger(manual)&&manual>=1&&manual<=10?manual:0);

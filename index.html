@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/workspace.css">
   <link rel="stylesheet" href="css/cloud.css">
-  <link rel="stylesheet" href="css/integrated.css?v=dec13">
+  <link rel="stylesheet" href="css/integrated.css?v=gate-analytics-1">
   <link rel="stylesheet" href="css/surprise-delight.css">
 </head>
 <body>
@@ -62,6 +62,7 @@
     <div class="field agent-field"><label for="agentSearch">Agent *</label><input id="agentSearch" autocomplete="off" placeholder="Search employees or enter Training, Manning, or Ramp" required><div id="agentResults" class="agent-results"></div><input id="agentId" type="hidden"></div>
     <div class="field"><label for="recordCsm">CSM Group *</label><input id="recordCsm" readonly required></div>
     <div class="field"><label for="recordZoneCsm">Zone CSM</label><select id="recordZoneCsm"><option value="">Not assigned</option></select></div>
+    <div class="field"><label for="recordReportingCsm">Reporting CSM</label><select id="recordReportingCsm"><option value="">Not assigned</option></select></div>
     <div class="field"><label>Shift *</label><select id="recordShift" required><option value="">Select shift</option><option>AM 0400-1300</option><option>PM 1300-0000</option></select></div>
     <div class="field"><label>Flight</label><input id="recordFlight"></div>
     <div class="field"><label>Gate *</label><input id="recordGate" required></div>
@@ -74,6 +75,7 @@
     <div class="field full"><label>Corrective action</label><textarea id="recordAction" rows="3"></textarea></div>
     <div class="field full"><label>Follow-up details</label><textarea id="recordFollowUp" rows="3"></textarea></div>
     <div class="field full"><label>Pre-positioning notes</label><textarea id="recordPositioning" rows="3"></textarea></div>
+    <div class="field full"><label for="recordCsmNotes">CSM notes</label><textarea id="recordCsmNotes" rows="3" placeholder="Add context for Gate Performance"></textarea></div>
     <div class="form-actions full"><button type="button" class="btn light" data-close="recordModal">Cancel</button><button class="btn primary">Save record</button></div>
   </form></div></div>
 
@@ -157,10 +159,11 @@
   <script src="js/cloud.js?v=dec13"></script>
   <script src="js/employee-enhancements.js"></script>
   <script src="js/csm-transfers.js"></script>
-  <script src="js/door-performance.js?v=dec13"></script>
+  <script src="js/door-performance.js?v=gate-analytics-1"></script>
+  <script src="js/gate-analytics.js?v=1"></script>
   <script src="js/miss-history.js?v=dec13"></script>
   <script src="js/new-hires.js?v=dec13"></script>
   <script src="js/surprise-delight.js"></script>
-  <script src="js/app.js?v=agent-categories-1"></script>
+  <script src="js/app.js?v=gate-analytics-1"></script>
 </body>
 </html>

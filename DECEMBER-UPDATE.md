@@ -16,3 +16,11 @@ Keep both workbooks off GitHub. Neither is part of this release. The site stores
 - Assign a late opening to a roster employee in **Door Intelligence** to include it in the employee's count. The latest count appears in the profile after the assignment is saved. A manager sees an alert when selecting an agent who already has **3 or more** recorded misses. The legacy manual count remains a floor, not an additional set of incidents.
 - Use **Concourse** on either **Door Misses** or **Door Intelligence → Flights → Late Door Openings**.
 - The takeoff video is the only video on **Welcome**. It loops, starts muted where autoplay is allowed, and waits for manual playback if reduced motion is enabled.
+
+## Gate Performance
+
+- Choose a daily, 7-day, 14-day or 21-day view ending on the selected Chicago date. Use **Previous period** and **Next period** to move between windows, or keep the all-time gate totals view.
+- Filter by gate, CSM Group, Reporting CSM, agent name/ID, or notes. The weekly comparison uses consecutive 7-day blocks ending on the selected date.
+- Review misses by employee and open any retained miss to add **Reporting CSM** and **CSM notes**. **Zone CSM** stays separate. Existing reasons, corrective actions, follow-ups and pre-positioning notes are searchable.
+- Dates with only saved gate totals are labeled; those totals are excluded when an employee, CSM, or notes filter is applied. The detailed view uses retained Door Intelligence reports, not the separate historical employee workbook.
+- No database migration is needed for this feature. Update `index.html`, `css/integrated.css`, `js/app.js`, `js/door-performance.js` and add `js/gate-analytics.js`.
